@@ -253,11 +253,16 @@ opencode 渠道还会只读拉取 `/v1/models` 目录，用 `canonical_id/family
 证明模型家族。`decide.py --mode model` 是严格模型模式：失败会写 `source=model-failed`
 并返回非零，**禁止 rules-offline 兜底冒充模型结果**。默认 `auto_apply=false`，不调用任何
 写接口；free/非 DS 模型只建议迁移到独立 `free-*` 卡，不生成实际 mutation。
-46/51（以及 48/49）共用 key 时，`tune.py` 每轮写 `ALERT=共用key配额/429风险 ...`，
-画像继续监控 quota/429；用户暂不换独立 key 时不创建第二把 key。
+46/51（以及 48/49）共用 key 时，`tune.py` 会写 `ALERT=共用key配额/429风险 ...`。
+告警是**边沿触发**的：同一个告警只在出现时写一条，状态没变就不再重复，
+消失时写 `ALERT_CLEARED=...`；去重键会去掉括号里逐轮变化的数值（如 429 计数），
+否则每轮都算新告警。画像继续监控 quota/429；用户暂不换独立 key 时不创建第二把 key。
+画像的渠道集合由 `profile.py` 自动发现（四张卡实际关联到的渠道，含被禁用的关联和
+archived），**不再写死 id 列表**——写死会让新加渠道永远不在画像里，既让 tune 每轮
+误报「画像漂移：新增渠道」，也让 decide 看不到新渠道。
 决策频率配置项是
-`AXONHUB_DECIDE_INTERVAL_MINUTES`，**默认 10 分钟**；要降到 30 分钟只需把该环境变量
-设成 `30`（例如 timer 的 `Environment=AXONHUB_DECIDE_INTERVAL_MINUTES=30`）。画像和
+`AXONHUB_DECIDE_INTERVAL_MINUTES`，**默认 1440（每天一次）**；要改成别的心跳只改这一个数，
+例如 `AXONHUB_DECIDE_INTERVAL_MINUTES=30 ./install-axonhub-decide.sh`。画像和
 决策输出在 `~/.local/state/axonhub/decisions/`。
 
 **定时模型决策**：`axonhub-decide.service` 是 oneshot，先跑 `profile.py`，再跑
@@ -265,18 +270,24 @@ opencode 渠道还会只读拉取 `/v1/models` 目录，用 `canonical_id/family
 不会用 rules-offline 冒充。`run-decide.sh` 用 `flock -n` 防重叠，service 不调用
 `apply.py`、不写任何 axonhub 接口。service `TimeoutStartSec=900`（模型长尾实测
 42–208 秒，留足余量，避免 timer 下一轮撞上未结束的上一轮）。`axonhub-decide.timer` 默认
-`OnBootSec=2min` + `OnUnitActiveSec=10min`，`AccuracySec=30s`，日志进 journal。
-频率由 `AXONHUB_DECIDE_INTERVAL_MINUTES` 控制，默认 10；改成 30 分钟只需：
+`OnCalendar=*-*-* 04:30:00` + `RandomizedDelaySec=10min` + `Persistent=true`，日志进 journal。
+**节奏为什么是每天一次**：原来 10 分钟一轮、一天 144 轮、约 3.7 小时模型时间，但
+`auto_apply=false`、产物没人消费，24h 窗口在十分钟里也几乎不动，同一批 changes
+每分钟换个数量，没法对比跟进。现在每天跑一次、要立刻重排时手动触发。
 
 ```sh
+# 手动跑一轮（新加渠道、渠道挂了、想重排时）
+systemctl --user start axonhub-decide.service
+# 看下一次自动触发
+systemctl --user list-timers axonhub-decide.timer
+# 想换回按间隔跑（<1440 分钟走 OnUnitActiveSec）
 cd /home/calendar/nixos-infra/deploy/axonhub
 AXONHUB_DECIDE_INTERVAL_MINUTES=30 ./install-axonhub-decide.sh
 ```
 
-安装脚本会把同一个数同步写进 service 的 Environment 和 timer 的
-`OnUnitActiveSec`，然后 `daemon-reload` 并 `enable --now`。手动跑一轮用
-`systemctl --user start axonhub-decide.service`；看下一次触发用
-`systemctl --user list-timers axonhub-decide.timer`。
+安装脚本会把同一个数同步写进 service 的 Environment 和 timer 的调度行：
+`>=1440` 分钟渲染 `OnCalendar`（每天 04:30），否则渲染 `OnUnitActiveSec`，然后
+`daemon-reload` 并 `enable --now`。
 
 **执行层 dry-run**：`apply.py` 默认只读快照并输出 `would_apply` / `blocked`，不会调用
 createModel/updateModel/bulkUpdateChannel/createChannel。硬护栏包括：action 白名单、

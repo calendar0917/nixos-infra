@@ -24,7 +24,10 @@ import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_IDS = "25,26,38,45,46,47,48,49,51"
+# 默认取「全部在册渠道」，不再硬编码 id 列表：写死的列表会让新加渠道
+# （53/54）永远不在画像里，tune 每轮都误报「画像漂移：新增渠道」，decide
+# 也看不到新渠道。见 profile_channel_ids()。
+DEFAULT_IDS = "auto"
 CARD_MODELS = ("deepseek-jb", "deepseek-safe", "gpt-5.6-luna", "gpt-5.6-sol")
 LOW_SAMPLE = 20
 
@@ -304,6 +307,44 @@ class GraphQLClient:
 
 def short_id(gid):
     return str(gid).rsplit("/", 1)[-1]
+
+
+def profile_channel_ids(client):
+    """默认要画像的渠道 = 四张卡实际关联到的渠道（含被禁用的关联、含 archived）。
+
+    这个集合必须与 tune.py 的 in_scope_channels() 对齐：画像是用来和 live
+    scope 对账的，两边口径不一致就会一直误报「新增/掉出渠道」。
+    以前写死 DEFAULT_IDS，新加的 53/54 永远不在画像里，于是每 5 分钟
+    报一次「画像漂移：新增渠道 53,54」，decide 也看不到新渠道。
+    """
+    live = {
+        short_id(e["node"]["id"])
+        for e in client.gql(
+            "{queryChannels(input:{first:200}){edges{node{id}}}}"
+        )["queryChannels"]["edges"]
+    }
+    model_q = (
+        "{models(first:50){edges{node{modelID settings{associations{priority disabled "
+        "channelModel{channelId}}}}}}}"
+    )
+    ids = set()
+    for e in client.gql(model_q)["models"]["edges"]:
+        node = e["node"]
+        if node.get("modelID") not in CARD_MODELS:
+            continue
+        for a in (node.get("settings") or {}).get("associations") or []:
+            cid = short_id((a.get("channelModel") or {}).get("channelId") or "")
+            if cid and cid in live:
+                ids.add(cid)
+    if not ids:  # 兜底：关联表读不到时退回全部非 archived 渠道，至少不空跑
+        ids = {
+            short_id(e["node"]["id"])
+            for e in client.gql(
+                "{queryChannels(input:{first:200}){edges{node{id status}}}}"
+            )["queryChannels"]["edges"]
+            if e["node"].get("status") != "archived"
+        }
+    return sorted(ids, key=lambda x: int(x) if x.isdigit() else 10**9)
 
 
 def sanitize_catalog_model(model):
@@ -670,13 +711,19 @@ def build_profile(client, channel_ids, window_hours, intent_path):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="只读生成 axonhub 渠道画像")
-    ap.add_argument("--ids", default=DEFAULT_IDS, help="逗号分隔的渠道 id")
+    ap.add_argument(
+        "--ids", default=DEFAULT_IDS,
+        help="逗号分隔的渠道 id；auto（默认）取全部在册渠道",
+    )
     ap.add_argument("--window-hours", type=int, default=24)
     ap.add_argument("--intent", default=os.path.join(HERE, "intent.md"))
     ap.add_argument("--output", required=True)
     args = ap.parse_args(argv)
-    ids = [x for x in args.ids.split(",") if x]
-    doc = build_profile(GraphQLClient(), ids, args.window_hours, args.intent)
+    ids = [x for x in args.ids.split(",") if x and x != "auto"]
+    client = GraphQLClient()
+    if not ids:
+        ids = profile_channel_ids(client)
+    doc = build_profile(client, ids, args.window_hours, args.intent)
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), mode=0o700, exist_ok=True)
     tmp = args.output + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

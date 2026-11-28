@@ -9,7 +9,10 @@
 source=rules-fallback。mode=offline 只跑规则，用于测试/上游不可用时的 dry-run。
 本脚本不调用任何 axonhub 写接口，不实现 apply。
 
-决策频率配置：AXONHUB_DECIDE_INTERVAL_MINUTES，默认 10，改成 30 即降频。
+决策频率配置：AXONHUB_DECIDE_INTERVAL_MINUTES，默认 1440（每天一次）。
+原来的 10 分钟一轮一天要跑 144 次、约 3.7 小时模型时间，但产物没人消费、
+24h 窗口十分钟里几乎不动；现在默认每天一次，需要立刻重排时手动
+systemctl --user start axonhub-decide.service。
 """
 import argparse
 import datetime
@@ -22,7 +25,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_STATE_DIR = os.path.expanduser("~/.local/state/axonhub/decisions")
-DECIDE_INTERVAL_MINUTES = int(os.environ.get("AXONHUB_DECIDE_INTERVAL_MINUTES", "10"))
+DECIDE_INTERVAL_MINUTES = int(os.environ.get("AXONHUB_DECIDE_INTERVAL_MINUTES", "1440"))
 PI_TASK = os.path.expanduser("~/DS Bot/tools/pi-task.py")
 PI_WEB_PASSWORD_FILE = os.path.expanduser("~/.config/pi-web/password")
 MODEL_TIMEOUT = int(os.environ.get("AXONHUB_DECIDE_MODEL_TIMEOUT", "600"))
@@ -609,13 +612,26 @@ def fact_check_decision(doc, profile):
     return doc
 
 
+def _interval_label(minutes):
+    """1440 分钟写成「每天一次」，别让人以为是十分钟一轮。"""
+    try:
+        minutes = int(minutes)
+    except (TypeError, ValueError):
+        return "未知"
+    if minutes >= 1440 and minutes % 1440 == 0:
+        return "每天一次（%d 天）" % (minutes // 1440) if minutes > 1440 else "每天一次"
+    if minutes >= 60 and minutes % 60 == 0:
+        return "每 %d 小时" % (minutes // 60)
+    return "每 %d 分钟" % minutes
+
+
 def render_page(doc):
     lines = [
         "# axonhub 决策建议（dry-run）",
         "",
-        "> source=%s · round=%s · 时间=%s · 决策间隔=%d 分钟"
+        "> source=%s · round=%s · 时间=%s · 决策间隔=%s"
         % (doc.get("source", "unknown"), doc.get("round"), doc.get("generatedAt"),
-           doc.get("decisionIntervalMinutes", DECIDE_INTERVAL_MINUTES)),
+           _interval_label(doc.get("decisionIntervalMinutes", DECIDE_INTERVAL_MINUTES))),
         "",
         doc.get("summary", ""),
         "",

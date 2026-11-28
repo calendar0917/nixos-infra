@@ -608,6 +608,11 @@ def _profile_drift_alerts(profile, scope, blocked, allow_non_ds_transition=False
     return alerts
 
 
+def _alert_key(alert):
+    """告警去重键：去掉括号里逐轮变化的数值，避免同一条告警每轮都算新的。"""
+    return alert.split("（", 1)[0].strip()
+
+
 def check_scope_health(state, scope, blocked, active):
     """返回告警串（写进 tune.log 的 ALERT= 行）。
 
@@ -662,10 +667,20 @@ def main():
         override = load_override(log)
         active, ignored = resolve_override(override, time.time(), log, scope)
 
-        # --- 0. 护栏：关联禁用 / scope 变化 / 意图画像漂移，一律显式告警
+        # --- 0. 护栏：关联禁用 / scope 变化 / 意图画像漂移
+        # 只在「告警集合变化」时记一条：状态变了报一次，恢复时记 ALERT_CLEARED。
+        # 之前每轮都重打同样的三行，5 分钟一条，攒到 71 条没人看，真出事的
+        # 那条反而被淹掉。去重键去掉括号里随轮变化的数值（429 计数之类）。
         alerts = check_scope_health(state, scope, blocked, active)
-        for a in alerts:
-            log.append("ALERT=" + a)
+        cur_alerts = {_alert_key(a): a for a in alerts}
+        prev_alerts = state.get("lastAlerts")
+        if not isinstance(prev_alerts, dict):
+            prev_alerts = {}
+        for key in sorted(set(cur_alerts) - set(prev_alerts)):
+            log.append("ALERT=" + cur_alerts[key])
+        for key in sorted(set(prev_alerts) - set(cur_alerts)):
+            log.append("ALERT_CLEARED=" + prev_alerts[key])
+        state["lastAlerts"] = cur_alerts
 
         # --- 1. 权重
         changes = []

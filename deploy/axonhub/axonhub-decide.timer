@@ -1,10 +1,14 @@
 [Unit]
-Description=每 10 分钟运行 axonhub 意图驱动模型决策
+Description=每天运行一次 axonhub 意图驱动模型决策（按需可手动 start）
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=10min
-AccuracySec=30s
+# 原来是每 10 分钟一次：一轮 ~93 秒模型时间、一天 144 轮约 3.7 小时，
+# 但 autoApply=false、产物没人消费，24h 窗口在 10 分钟里也几乎不动。
+# 改成每天一次；要立刻重排时手动 systemctl --user start axonhub-decide.service。
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=10min
+AccuracySec=1min
+Persistent=true
 Unit=axonhub-decide.service
 
 [Install]
