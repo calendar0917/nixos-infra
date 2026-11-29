@@ -21,8 +21,10 @@ Productivity 和 Mark Shot，并用 Gear Lever 管理手工下载的 AppImage；
   Noto Sans/Serif CJK、Liberation、DejaVu 回退，不保证与 Microsoft Office
   完全一致（尤其 Calibri 等字体的排版），需实机检查 DOCX/PPTX 中文效果。
 - 不全局设置 `QT_QPA_PLATFORM=xcb` 或 `QT_SCALE_FACTOR`，不增加 WPS 专用窗口
-  规则、启动脚本或 wrapper；Wayland/XWayland 显示、125% 缩放、弹出菜单、
-  Fcitx5/Rime Ice 输入及候选框定位均为待实机验证。用户配置、缓存、账号状态
+  规则。WPS 是 X11/Qt 应用，靠 `wpsofficeWithFcitx` wrapper 给 `wps`、`et`、
+  `wpp`、`wpspdf` 显式设 `QT_IM_MODULE=fcitx` 和 `XMODIFIERS=@im=fcitx`；否则
+  文档输入框接不到 fcitx5，候选框不弹（实机确认过）。Wayland/XWayland 显示、
+  125% 缩放、弹出菜单和候选框定位待切换后实机验证。用户配置、缓存、账号状态
   留在可写目录，不登录账号、不启用云同步、不开机自启，也不主动删除原
   ONLYOFFICE 的用户数据（供回退）。
 - OBS 使用 Home Manager 的 wrapped 包，`plugins = []`。不要把

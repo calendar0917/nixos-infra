@@ -12,6 +12,25 @@ let
   # chat clients just because Home Manager is shared.
   isMain = osConfig != null && (osConfig.networking.hostName or "") == "main";
 
+  # WPS runs as an X11/Qt client through xwayland-satellite. Its bundled Qt
+  # ships a fcitx platform input plugin, but Qt only loads it when
+  # QT_IM_MODULE is set explicitly; the system does not set it (the Wayland
+  # frontend uses the text-input protocol instead). Without this wrapper the
+  # document input context never reaches fcitx5 and no candidate window shows.
+  wpsofficeWithFcitx = pkgs.symlinkJoin {
+    name = "wps-office-fcitx";
+    paths = [ pkgs.wpsoffice-cn ];
+    buildInputs = [ pkgs.makeWrapper ];
+
+    postBuild = ''
+      for bin in wps et wpp wpspdf; do
+        wrapProgram "$out/bin/$bin" \
+          --set QT_IM_MODULE fcitx \
+          --set XMODIFIERS '@im=fcitx'
+      done
+    '';
+  };
+
   wechatWithFcitx = pkgs.symlinkJoin {
     name = "wechat-fcitx";
     paths = [ pkgs.wechat ];
@@ -47,7 +66,7 @@ in
       # is generated here and no SHA256 has to be pinned in Nix.
       gearlever
       obsidian
-      wpsoffice-cn
+      wpsofficeWithFcitx
       qqWithFcitx
       # Niri binds `xdg-open superproductivity://...` to Mod+A/Mod+S, so both the
       # app and the URL opener must be on the user's PATH.
