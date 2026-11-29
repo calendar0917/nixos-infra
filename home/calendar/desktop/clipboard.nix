@@ -67,8 +67,8 @@ let
 
   # xwayland-satellite can leave the X11 CLIPBOARD selection owned by itself
   # while it refuses to hand out the data (upstream issue #485). Native Wayland
-  # clients keep working, but every X11 client, such as ONLYOFFICE and QQ,
-  # pastes nothing until the satellite is restarted. This fallback watches new
+  # clients keep working, but X11 clients such as QQ may paste nothing until
+  # the satellite is restarted. This fallback watches new
   # Wayland text and images and makes xclip the X11 owner only while the X11
   # side cannot return the same bytes, so a healthy satellite is never touched.
   x11ClipBridge = pkgs.writeShellApplication {

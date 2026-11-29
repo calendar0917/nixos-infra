@@ -1,6 +1,6 @@
 # 应用兼容与默认打开方式
 
-main 额外安装 Obsidian、腾讯会议、QQ、微信、ONLYOFFICE、OBS Studio、Super
+main 额外安装 Obsidian、腾讯会议、QQ、微信、WPS Office 国内版、OBS Studio、Super
 Productivity 和 Mark Shot，并用 Gear Lever 管理手工下载的 AppImage；小主机不安装
 这些应用。应用模块是 `home/calendar/apps.nix`，只在
 `networking.hostName == "main"` 时生效；Mark Shot 及其入口在
@@ -10,9 +10,21 @@ Productivity 和 Mark Shot，并用 Gear Lever 管理手工下载的 AppImage；
 
 - QQ、Obsidian、腾讯会议继续使用各自包内的 Wayland/输入法 wrapper；不要全局设置
   `QT_QPA_PLATFORM=xcb`、`GDK_BACKEND` 或 `QT_SCALE_FACTOR`。
-- ONLYOFFICE 当前包固定使用 XWayland（`QT_QPA_PLATFORM=xcb`），保留打包方式。
-  它额外带入 Liberation、Carlito 和 Noto CJK Serif 字体，用于改善 DOCX/PPTX
-  的中文/西文回退；这不等于与 Microsoft Office 完全一致。
+- 办公套件使用固定 nixpkgs 提供的 `pkgs.wpsoffice-cn`（WPS Office Linux 国内
+  版，当前固定版本 `12.1.2.29183`），只装进 main 的 `home.packages`；不装国际版
+  `pkgs.wpsoffice`，也不用 Flatpak、AppImage、自定义 overlay 或手工 DEB。
+  WPS 是闭源软件，构建依赖固定版本记录的上游安装包地址，不保证上游下载地址
+  永久可用；nixpkgs 更新导致版本变化时按提交历史中的固定版本回退。
+- WPS 的文字、表格、演示入口分别是 `wps`、`et`、`wpp`（另有 `wpspdf`）；桌面项
+  `wps-office-wps.desktop`、`wps-office-et.desktop`、`wps-office-wpp.desktop`
+  对应三个组件。上游打包已移除原 DEB 的 `usr/share/fonts`，字体靠系统已有的
+  Noto Sans/Serif CJK、Liberation、DejaVu 回退，不保证与 Microsoft Office
+  完全一致（尤其 Calibri 等字体的排版），需实机检查 DOCX/PPTX 中文效果。
+- 不全局设置 `QT_QPA_PLATFORM=xcb` 或 `QT_SCALE_FACTOR`，不增加 WPS 专用窗口
+  规则、启动脚本或 wrapper；Wayland/XWayland 显示、125% 缩放、弹出菜单、
+  Fcitx5/Rime Ice 输入及候选框定位均为待实机验证。用户配置、缓存、账号状态
+  留在可写目录，不登录账号、不启用云同步、不开机自启，也不主动删除原
+  ONLYOFFICE 的用户数据（供回退）。
 - OBS 使用 Home Manager 的 wrapped 包，`plugins = []`。不要把
   `pkgs.obs-studio` 再加进 `home.packages`，否则会出现第二套未包装入口。
 - OBS 走现有 PipeWire/WirePlumber 和桌面 Portal；没有新增 PulseAudio 服务，也
@@ -76,17 +88,21 @@ main 的 `xdg.mimeApps.defaultApplications` 增加：
 | PDF | `firefox.desktop` |
 | PNG/JPEG/WebP/GIF/SVG | `firefox.desktop` |
 | `video/mp4`、`video/webm` | `firefox.desktop` |
-| DOC/DOCX/XLS/XLSX/PPT/PPTX | `onlyoffice-desktopeditors.desktop` |
-| ODT/ODS/ODP | `onlyoffice-desktopeditors.desktop` |
+| DOC/DOCX | `wps-office-wps.desktop` |
+| XLS/XLSX | `wps-office-et.desktop` |
+| PPT/PPTX | `wps-office-wpp.desktop` |
 | `x-scheme-handler/obsidian` | `md.obsidian.Obsidian.desktop` |
 | `x-scheme-handler/superproductivity` | `superproductivity.desktop` |
+
+ODT/ODS/ODP 不再由仓库指定默认应用，也不安装 LibreOffice；本次不声称 WPS
+完整支持 ODF。PDF、图片、视频、HTTP(S) 和目录的关联保持不变。
 
 没有设置 `video/*` 通配符，也没有接管 HTTP(S) 或目录的默认处理。目录仍由
 Nautilus 打开，HTTP(S) 仍由 Firefox 打开。`Mod+E` 现在只是在 main 打开
 `kitty -e yazi`，不改变这张 MIME 表，也没有把 `inode/directory` 从
 `org.gnome.Nautilus.desktop` 拿走；`xdg-open` 和 XDG 文件选择器都没有被包装。
-因此浏览器、ONLYOFFICE、Obsidian 等 GUI 程序打开文件夹时仍调用 Nautilus。
-Yazi 的日常快捷键见 [`DESKTOP.md`](DESKTOP.md)。
+因此浏览器、Obsidian 等 GUI 程序打开文件夹时仍调用 Nautilus；WPS 是否走同一
+入口待实机验证。Yazi 的日常快捷键见 [`DESKTOP.md`](DESKTOP.md)。
 
 可用只读查询核对：
 

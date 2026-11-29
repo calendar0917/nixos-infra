@@ -12,17 +12,6 @@ let
   # chat clients just because Home Manager is shared.
   isMain = osConfig != null && (osConfig.networking.hostName or "") == "main";
 
-  # ONLYOFFICE's package copies extra font files into its own font directory.
-  # Keep the list explicit: no Microsoft fonts or other unverified downloads
-  # are added here.
-  onlyoffice = pkgs.onlyoffice-desktopeditors.override {
-    extraFontPackages = with pkgs; [
-      carlito
-      liberation_ttf
-      noto-fonts-cjk-serif
-    ];
-  };
-
   wechatWithFcitx = pkgs.symlinkJoin {
     name = "wechat-fcitx";
     paths = [ pkgs.wechat ];
@@ -58,7 +47,7 @@ in
       # is generated here and no SHA256 has to be pinned in Nix.
       gearlever
       obsidian
-      onlyoffice
+      wpsoffice-cn
       qqWithFcitx
       # Niri binds `xdg-open superproductivity://...` to Mod+A/Mod+S, so both the
       # app and the URL opener must be on the user's PATH.
@@ -92,18 +81,15 @@ in
       "video/mp4" = "firefox.desktop";
       "video/webm" = "firefox.desktop";
 
-      "application/msword" = "onlyoffice-desktopeditors.desktop";
+      "application/msword" = "wps-office-wps.desktop";
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document" =
-        "onlyoffice-desktopeditors.desktop";
-      "application/vnd.ms-excel" = "onlyoffice-desktopeditors.desktop";
+        "wps-office-wps.desktop";
+      "application/vnd.ms-excel" = "wps-office-et.desktop";
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" =
-        "onlyoffice-desktopeditors.desktop";
-      "application/vnd.ms-powerpoint" = "onlyoffice-desktopeditors.desktop";
+        "wps-office-et.desktop";
+      "application/vnd.ms-powerpoint" = "wps-office-wpp.desktop";
       "application/vnd.openxmlformats-officedocument.presentationml.presentation" =
-        "onlyoffice-desktopeditors.desktop";
-      "application/vnd.oasis.opendocument.text" = "onlyoffice-desktopeditors.desktop";
-      "application/vnd.oasis.opendocument.spreadsheet" = "onlyoffice-desktopeditors.desktop";
-      "application/vnd.oasis.opendocument.presentation" = "onlyoffice-desktopeditors.desktop";
+        "wps-office-wpp.desktop";
 
       "x-scheme-handler/obsidian" = "md.obsidian.Obsidian.desktop";
       "x-scheme-handler/superproductivity" = "superproductivity.desktop";

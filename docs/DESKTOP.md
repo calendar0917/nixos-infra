@@ -387,8 +387,9 @@ LazyVim 的 `yazi.nvim` 集成、图像/视频/SVG 预览工具都保留；小�
 
 `Mod+E` 在 Kitty 中打开 Yazi。Nautilus 没有被删除，`inode/directory` 仍由
 `org.gnome.Nautilus.desktop` 处理；本次没有改 MIME 关联、`xdg-open` 或 XDG 文件
-选择器。因此浏览器、ONLYOFFICE、Obsidian 等 GUI 程序打开文件夹时仍调用
-Nautilus。Yazi 只是 main 的键盘文件管理入口，不是系统级目录 handler。
+选择器。因此浏览器、Obsidian 等 GUI 程序打开文件夹时仍调用 Nautilus；WPS
+是否走同一入口待实机验证。Yazi 只是 main 的键盘文件管理入口，不是系统级目录
+handler。
 
 `~/.config/yazi` 由 Home Manager 生成，是只读 Store 链接；改配置请改
 `home/calendar/yazi.nix`，不要运行期手改。主要按键：
