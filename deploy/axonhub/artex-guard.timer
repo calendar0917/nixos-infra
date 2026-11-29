@@ -1,0 +1,11 @@
+[Unit]
+Description=每分钟运行 artex 渠道健康守护
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=artex-guard.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=artex 渠道健康守护（默认 dry-run）
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/calendar/nixos-infra/deploy/axonhub
+Environment=ARTEX_GUARD_PASSWORD=/home/calendar/.cache/artex-guard/password
+ExecStart=/etc/profiles/per-user/calendar/bin/python3 /home/calendar/nixos-infra/deploy/axonhub/artex-guard.py --apply
+TimeoutStartSec=120
