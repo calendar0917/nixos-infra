@@ -1,0 +1,31 @@
+name: mindwtr
+
+# Mindwtr 自托管同步服务器（手机 + 桌面同步用）。
+# 只监听 loopback，公网入口走已存在的 cloudflared 隧道 `laptop-main`
+# （todo.20050917.xyz -> http://127.0.0.1:8790）。
+services:
+  cloud:
+    image: ${MINDWTR_IMAGE:?Set MINDWTR_IMAGE in .env}
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:${MINDWTR_PORT:-8790}:8787"
+    environment:
+      # 同步 token：每个 token 对应一份独立数据集，多设备必须用同一个。
+      MINDWTR_CLOUD_AUTH_TOKENS: ${MINDWTR_CLOUD_AUTH_TOKENS:?Set a token in .env}
+      # 生产模式下必填且不能是 "*"；原生 App 不走 CORS，这里仅为满足启动校验。
+      MINDWTR_CLOUD_CORS_ORIGIN: ${MINDWTR_CLOUD_CORS_ORIGIN:?Set the public origin in .env}
+    volumes:
+      # 任务数据（JSON 命名空间、附件、锁）由服务器自行管理，不放 Nix store。
+      - mindwtr_data:/app/cloud_data
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mindwtr_data:
