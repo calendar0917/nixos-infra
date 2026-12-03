@@ -129,6 +129,9 @@
       "wheel"
       "video"
       "render"
+      # 2026-12-03 用户要求免 sudo 管理本机 Docker（同步服务器等）。
+      # 注意：docker 组等价于 root 权限，只有本人使用该账号时才可接受。
+      "docker"
     ]
     ++ lib.optionals config.my.network.clashVerge.enable [ "clash-verge" ];
   };

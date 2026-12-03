@@ -89,7 +89,9 @@
   不删除 profile generation；nixos 仍暂停自动 GC。修改该覆盖前确认不会继承
   `--delete-older-than`。
 - 小主机 Docker 只从 `hosts/nixos/docker.nix` 配置；main 的 Docker 行为保持独立。
-  `calendar` 不加入 `docker` 组，Docker API 只保留本地 Unix socket，不开放 TCP。
+  `calendar` 自 2026-12-03 起加入 `docker` 组（用户要求免 sudo 管理本机容器），
+  因此 docker 组等价 root 权限，只在这台单人使用的笔记本上成立；Docker API 仍
+  只保留本地 Unix socket，不开放 TCP。
 - Compose 示例只监听 loopback；运行数据用 `/srv/containers/<service>/`，不放进
   Nix store、`/home/calendar` 或 Git。不要执行 `docker system prune`、
   `docker volume prune` 或 `docker compose down -v`，除非用户明确授权具体数据。
