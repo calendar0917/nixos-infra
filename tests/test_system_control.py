@@ -659,7 +659,8 @@ def test_niri_shortcut_and_window_rule():
 
     assert "superproductivity://toggle-visibility" not in text
     assert "Super Productivity: Show/hide" not in text
-    assert 'spawn "xdg-open" "superproductivity://add-task"' in text
+    assert "superproductivity://" not in text, "Super Productivity was replaced by Mindwtr"
+    assert 'spawn "xdg-open" "mindwtr://capture"' in text
     assert 'Mod+Alt+S { spawn-sh "pkill orca || exec orca"; }' in text
 
     assert 'match app-id="^system-control$"' in text
@@ -671,7 +672,7 @@ def test_niri_shortcut_and_window_rule():
     dms = (Path(args.repo) / "config/niri/config-dms.kdl").read_text(encoding="utf-8")
     assert 'Mod+S hotkey-overlay-title="DMS settings"' in dms, "mini host Mod+S changed"
     assert "niri-system-control" not in dms, "control center leaked into the DMS config"
-    print("PASS: Mod+S opens the control center and the DMS/Super Productivity bindings are preserved")
+    print("PASS: Mod+S opens the control center and Mod+A captures into Mindwtr")
 
 
 def main() -> None:

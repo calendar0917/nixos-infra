@@ -68,9 +68,9 @@ in
       obsidian
       wpsofficeWithFcitx
       qqWithFcitx
-      # Niri binds `xdg-open superproductivity://...` to Mod+A/Mod+S, so both the
-      # app and the URL opener must be on the user's PATH.
-      super-productivity
+      # Niri binds `xdg-open mindwtr://capture` to Mod+A, so `xdg-open` must be
+      # on the user's PATH. The Mindwtr app itself comes from a Gear Lever
+      # AppImage, not from this list.
       xdg-utils
       wechatWithFcitx
       wemeet
@@ -111,7 +111,7 @@ in
         "wps-office-wpp.desktop";
 
       "x-scheme-handler/obsidian" = "md.obsidian.Obsidian.desktop";
-      "x-scheme-handler/superproductivity" = "superproductivity.desktop";
+      "x-scheme-handler/mindwtr" = "mindwtr.desktop";
     };
 
     # OBS expects this directory to exist before the first recording. Create

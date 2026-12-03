@@ -90,8 +90,9 @@ powerprofilesctl list
 systemctl --user status lid-keep-awake.service
 ```
 
-`Mod+A` 仍是 `xdg-open 'superproductivity://add-task'`。原来的 `Mod+S` 显示/隐藏
-Super Productivity 正式弃用，只移除该快捷键；应用、URL Scheme 和用户数据保留。
+`Mod+A` 是 `xdg-open 'mindwtr://capture'`（Mindwtr 收集箱快速添加）。原来的
+`Mod+S` 显示/隐藏 Super Productivity 已随该应用一起退场，`Mod+S` 现在是系统
+控制中心。Mindwtr 的安装、同步和 URL Scheme 见 [`APPS.md`](APPS.md)。
 小主机 `config/niri/config-dms.kdl` 的 `Mod+S` 仍是 DMS 设置，`Mod+Alt+S` 仍是
 main 的 Orca 切换，均未改动。应用和 handler 的说明见 [`APPS.md`](APPS.md)。
 

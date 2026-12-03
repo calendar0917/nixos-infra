@@ -94,7 +94,7 @@ main 的 `xdg.mimeApps.defaultApplications` 增加：
 | XLS/XLSX | `wps-office-et.desktop` |
 | PPT/PPTX | `wps-office-wpp.desktop` |
 | `x-scheme-handler/obsidian` | `md.obsidian.Obsidian.desktop` |
-| `x-scheme-handler/superproductivity` | `superproductivity.desktop` |
+| `x-scheme-handler/mindwtr` | `mindwtr.desktop` |
 
 ODT/ODS/ODP 不再由仓库指定默认应用，也不安装 LibreOffice；本次不声称 WPS
 完整支持 ODF。PDF、图片、视频、HTTP(S) 和目录的关联保持不变。
@@ -114,36 +114,34 @@ xdg-mime query default image/png
 xdg-mime query default video/mp4
 xdg-mime query default application/vnd.openxmlformats-officedocument.wordprocessingml.document
 xdg-mime query default x-scheme-handler/obsidian
-xdg-mime query default x-scheme-handler/superproductivity
+xdg-mime query default x-scheme-handler/mindwtr
 ```
 
-## 3. Super Productivity（仅 main）
+## 3. Mindwtr 任务管理（仅 main）
 
-Super Productivity 由固定 nixpkgs commit 中的 `pkgs.super-productivity`（19.3.1）
-提供，只加进 main 的 `home.packages`；小主机 `nixos` 不安装。没有 overlay、
-AppImage、Flatpak、自定义 wrapper 或系统服务。`xdg-utils` 同时加入 main，保证 Niri
-快捷键里的 `xdg-open` 在用户 PATH 上。
+任务管理从 Super Productivity 换成了开源 GTD 应用 Mindwtr。它**不进 Nix 配置**：
+桌面端是 GitHub Release 的 AppImage（`~/AppImages/mindwtr.appimage`，约 94 MB），
+由 Gear Lever 导入并集成到应用菜单，更新也在 Gear Lever 里完成。`xdg-utils` 仍在
+main 的 `home.packages` 里，保证 Niri 快捷键里的 `xdg-open` 在 PATH 上。
 
-启动方式：
+启动与快捷键：
 
 ```bash
-super-productivity                                  # 直接启动
-xdg-open 'superproductivity://add-task'             # 新建任务输入框
-xdg-open 'superproductivity://toggle-visibility'    # 显示/隐藏主窗口
+xdg-open 'mindwtr://capture'    # 收集箱快速添加（Niri Mod+A）
 ```
 
-URL Scheme `x-scheme-handler/superproductivity` 的默认 handler 是
-`superproductivity.desktop`，因此 Niri 的 `Mod+A`（新建任务）只需调用
-`xdg-open`，不另外写 shell 脚本。`Mod+S` 现在打开系统控制中心，不再绑定
-Super Productivity 的显示/隐藏；应用和 URL Scheme 都保留。快捷键见
-[`DESKTOP.md`](DESKTOP.md)。
+Gear Lever 集成时会写 `mindwtr.desktop` / `mindwtr-handler.desktop` 并注册
+`x-scheme-handler/mindwtr`，Home Manager 里的 MIME 关联指向 `mindwtr.desktop`。
+`Mod+S` 仍是系统控制中心。
 
-应用偏好、任务和账户数据留在可写的 `~/.config/superProductivity/`，由用户在 GUI
-内管理；不要把它做成只读的 Nix Store 链接，也不要在仓库里声明任务数据。本次没有
-配置开机自启、后台常驻、手机同步、WebDAV、SuperSync 或 CalDAV。
+**同步**走自托管服务器 `https://todo.20050917.xyz`（见
+[`deploy/mindwtr/`](../deploy/mindwtr/README.md)）：main 上跑官方
+`mindwtr-cloud` 容器，只监听 `127.0.0.1:8790`，公网由 cloudflared 隧道
+`laptop-main` 转发。桌面与手机填**同一个 URL 和同一个 token** 才能互相同步。
+该后端在服务端做合并，**不提供端到端加密**；需要加密应改用 WebDAV 后端。
 
-应用的首次启动、URL Scheme 跳转和窗口显示/隐藏都依赖真实图形会话，未在 agent
-会话中执行，均为待实机验证。
+AppImage 的首次导入、URL Scheme 跳转和同步都依赖真实图形会话；桌面端与手机的
+同步往返未在 agent 会话中执行，为待实机验证。
 
 ## 4. OBS 录屏
 
