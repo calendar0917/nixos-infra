@@ -163,10 +163,11 @@ sudo docker exec -u hermes hermes-agent \
 服务（例如部分代理）容器永远连不到，需要改监听地址、在宿主机做 `socat` 转发，
 或者接受这部分功能不可用；不要为此改成 host networking。
 
-本机的 AxonHub 监听 `0.0.0.0:8090`，因此在 `hermes setup model` 里可以直接填
-OpenAI-compatible 的 Base URL：`http://host.docker.internal:8090/v1`（或
-`http://100.67.68.157:8090/v1`）。注意 `172.21.0.1` 这类 bridge 地址只在
-宿主机和容器网络内有效，浏览器访问请用局域网或 Tailscale 地址。
+宿主上的 OpenAI-compatible 网关只要监听在 `0.0.0.0`，就能在 `hermes setup model` 里
+直接填 Base URL：`http://host.docker.internal:<port>/v1`（或宿主 tailscale 地址
+`http://100.x.y.z:<port>/v1`）。注意 `172.21.0.1` 这类 bridge 地址只在宿主机和容器网络内
+有效，浏览器访问请用局域网或 Tailscale 地址。原 `8090` 上的 AxonHub 已于 2026-12-04 删除，
+本机目前没有该网关。
 
 ## Web 登录认证
 

@@ -46,8 +46,6 @@ pages:
               - title: pi-web :30141
                 url: http://127.0.0.1:30141
                 alt-status-codes: [307]
-              - title: axonhub :8090
-                url: http://127.0.0.1:8090
               - title: artex :8787
                 url: http://127.0.0.1:8787
               - title: vaultwarden :8222
@@ -68,10 +66,6 @@ pages:
                     description: Vaultwarden
                     url: https://vault.20050917.xyz
                     icon: si:vaultwarden
-                  - title: api
-                    description: axonhub
-                    url: https://api.20050917.xyz
-                    icon: mdi:api
                   - title: teamup
                     description: TeamUp 生产站
                     url: https://teamup.20050917.xyz
@@ -82,9 +76,6 @@ pages:
                   - title: pi-web :30141
                     url: http://127.0.0.1:30141
                     icon: mdi:web
-                  - title: axonhub :8090
-                    url: http://127.0.0.1:8090
-                    icon: mdi:robot-outline
                   - title: artex :8787
                     url: http://127.0.0.1:8787
                     icon: mdi:shield-lock-outline

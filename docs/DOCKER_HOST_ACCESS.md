@@ -1,6 +1,6 @@
 # 容器访问宿主服务（Docker → main）
 
-main 上的 Docker 容器要调用宿主进程（例如 magpie 网关 `*:3425`、axonhub）时，
+main 上的 Docker 容器要调用宿主进程（例如 magpie 网关 `*:3425`）时，
 默认**连不通**。这不是地址填错，是 NixOS 防火墙的 input 链丢包。
 
 ## 1. 症状
@@ -55,15 +55,13 @@ curl -s -o /dev/null -w '%{http_code}\n' http://172.18.0.1:3425/api/hello
 临时 `sudo nft insert rule inet nixos-fw input iifname "br-xxx" tcp dport 3425 accept`
 只活在运行时，`nftables.service` 重载或下一次 switch 就没了，别当永久修复。
 
-## 4. magpie + AxonHub 具体值
+## 4. magpie 具体值
 
 - magpie 监听 `*:3425`，请求必须带 `Authorization: Bearer <magpie key>`。
-- AxonHub 容器地址：`172.18.0.2`（backend，postgres 在 `172.18.0.3`）和
-  `172.19.0.2`（egress）。宿主侧网关分别是 `172.18.0.1` / `172.19.0.1`，
-  两个都通，provider base URL 用 `http://172.18.0.1:3425/v1`。
+- 容器侧走到宿主的地址是各网桥网关 `172.x.0.1`，provider base URL 用
+  `http://172.18.0.1:3425/v1`。
 - `model` 字段要填 `/v1/models` 里的 `provider/model` 全名。当前 key 只暴露
   `miastral/deepseek-v4-1-flash-1017`，填裸名或别的模型会报
   `magpie knows no model`。
 
-相关：`hosts/main/docker.nix`（main 的 Docker）、`deploy/axonhub/compose.yaml`
-（axonhub 的两个网络）。
+相关：`hosts/main/docker.nix`（main 的 Docker）。

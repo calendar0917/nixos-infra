@@ -30,8 +30,7 @@
   networking.hostName = "main";
 
   # Pi Web runs manually in the foreground. Open only its port for LAN IPv4
-  # access while the process is running. AxonHub's 8090 is already published
-  # by Docker and is not duplicated here.
+  # access while the process is running.
   networking.firewall.allowedTCPPorts = [ 30141 7897 ];
 
   # Docker 容器访问宿主服务走 bridge 接口进来、命中 input 链，而默认策略是

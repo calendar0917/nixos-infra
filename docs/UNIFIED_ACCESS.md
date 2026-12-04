@@ -2,9 +2,9 @@
 
 状态：**P1 已上线**。`https://pi.20050917.xyz` 经 Cloudflare Tunnel 指向笔记本
 （`#main`）的 pi-web，手机不开 Tailscale 即可访问。**P2 已上线**：同一条隧道再挂一个
-`https://vault.20050917.xyz`，跑 Vaultwarden 密码库。**P3 已上线**：
-`https://api.20050917.xyz` 指向同一台笔记本的 AxonHub（LLM 网关，`/v1/*` 仍需
-AxonHub API key）。其余主机维持现状。
+`https://vault.20050917.xyz`，跑 Vaultwarden 密码库。**P3 已下线（2026-12-04）**：
+原 `https://api.20050917.xyz` 指向笔记本上的 AxonHub（LLM 网关），服务及其 140G 数据卷
+已删除；该域名的隧道 ingress 需在 Cloudflare 侧移除，否则公网会一直 502。其余主机维持现状。
 
 ## 1. 要解决的问题
 
@@ -26,9 +26,10 @@ cloudflared 直接打 loopback，链路最短。
 手机（普通网络，无需 VPN）
   └─ https://pi.20050917.xyz   → Cloudflare 边缘 → cloudflared（main 上的 cloudflared-pi.service）
   └─ https://vault.20050917.xyz →            ├─ http://127.0.0.1:30141 (pi-web)
-  └─ https://api.20050917.xyz   →            ├─ http://127.0.0.1:8222  (vaultwarden)
-  └─ https://home.20050917.xyz  →            ├─ http://127.0.0.1:8090  (axonhub)
+  └─ https://home.20050917.xyz  →            ├─ http://127.0.0.1:8222  (vaultwarden)
+                                             ├─ http://127.0.0.1:3000  (homepage)
                                              └─ http://127.0.0.1:8770  (glance 服务总览)
+  已下线：https://api.20050917.xyz → 127.0.0.1:8090 (axonhub，2026-12-04 服务与数据卷已删除)
 ```
 
 - 只建**出站**隧道，不开放任何公网端口，不新增防火墙规则。
