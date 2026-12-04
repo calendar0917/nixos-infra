@@ -5,6 +5,9 @@
 `https://vault.20050917.xyz`，跑 Vaultwarden 密码库。**P3 已下线（2026-12-04）**：
 原 `https://api.20050917.xyz` 指向笔记本上的 AxonHub（LLM 网关），服务及其 140G 数据卷
 已删除；该域名的隧道 ingress 需在 Cloudflare 侧移除，否则公网会一直 502。其余主机维持现状。
+**P4 待上线**：`https://bot.20050917.xyz` 改指笔记本上的 Hermes Webapp（`127.0.0.1:9120`）。
+本机 config 已配好，缺两步：Cloudflare 侧删掉 `bot` 的旧 A 记录（`183.87.144.211`）并在
+`laptop-main` 隧道加 Public Hostname，然后重启网关。
 
 ## 1. 要解决的问题
 
@@ -28,7 +31,8 @@ cloudflared 直接打 loopback，链路最短。
   └─ https://vault.20050917.xyz →            ├─ http://127.0.0.1:30141 (pi-web)
   └─ https://home.20050917.xyz  →            ├─ http://127.0.0.1:8222  (vaultwarden)
                                              ├─ http://127.0.0.1:3000  (homepage)
-                                             └─ http://127.0.0.1:8770  (glance 服务总览)
+                                             ├─ http://127.0.0.1:8770  (glance 服务总览)
+                                             └─ http://127.0.0.1:9120  (Hermes Webapp，待上线，见 INVENTORY §2)
   已下线：https://api.20050917.xyz → 127.0.0.1:8090 (axonhub，2026-12-04 服务与数据卷已删除)
 ```
 
