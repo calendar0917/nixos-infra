@@ -27,12 +27,12 @@
 | `home.20050917.xyz` | 隧道 `laptop-main` | `127.0.0.1:3000`（Homepage，见 `deploy/homepage/`） | 200 | **无**（公开可读，待定） |
 | `az.20050917.xyz` | 隧道 `az`（`4fa56e9c-…`） | `127.0.0.1:8080` VLESS+WS | 404（按路径走，正常） | VLESS uuid |
 | `teamup.20050917.xyz` | A 记录 → `20.89.19.232` | 直连 nginx | 200 | 应用自身 |
-| `bot.20050917.xyz` | 隧道 `laptop-main`（**待上线**） | `127.0.0.1:9120`（Hermes Webapp） | 未上线：DNS 仍是 hw 的 A 记录 | Hermes 账密（另建议加 Cloudflare Access） |
+| `bot.20050917.xyz` | A 记录 → `183.87.144.211`（hw，旧 OpenMausBot）；目标隧道 `laptop-main` | 目标 `127.0.0.1:9120`（Hermes Webapp，未上线） | 200：hw 上 Caddy 仍应答旧 MausBot 页面；本机 `9120` 未监听 | 应用自身（迁移后改 Hermes 账密） |
 
 - 通配 `*.20050917.xyz` → `52.231.71.121`（az）：没单独建过记录的域名都会落到 az。
 - 隧道 `laptop-main` 的 ingress 在云端（`config_src=cloudflare`），**以 API/面板为准**，不在本仓库；这里只记结果。
 - `artex.20050917.xyz` **已按决定断掉，不再当作入口**（2026-11-23）。DNS 记录留着不动：链路是 DNS → hw `frps` → nixos Caddy（`8787`），中间那跳 `frps.service` 已被一次 root 登录手动 `stop`，hw 上 80/443 现无监听。nixos 侧是好的：Caddy `active`，`127.0.0.1:8787` 本地 200。以后要用只需 hw 上 `systemctl start frps`——但 hw 的 frps 同时承载 `*.yulinsec.cn` 那批站，启停不由我们定，到时候再谈。
-- `bot.20050917.xyz` 改作 **Hermes Webapp 入口**（2026-12-04 决定，原 OpenMausBot 用途不再保留）。现状：DNS 仍是 A 记录 `183.87.144.211`（hw），那条链路是死的；接法是从 hw 链路挪到隧道 `laptop-main`——Cloudflare 删掉该 A 记录，在隧道 Public Hostname 加 `bot` → `http://localhost:9120`。本机侧已配好 `webapp.enabled=true`、`webapp.host=127.0.0.1`、`webapp.public_url=https://bot.20050917.xyz`，账密待设置（`hermes -p default dashboard password`）；**未实测**：面板未改、网关未重启，所以 `bot.` 现在既不通 hw 也不通本机。
+- `bot.20050917.xyz` 改作 **Hermes Webapp 入口**（2026-12-04 决定，原 OpenMausBot 用途不再保留）。现状（2026-12-05 实测）：DNS 仍是 A 记录 `183.87.144.211`（hw），hw 上的 Caddy 仍在应答旧 OpenMausBot 页面（HTTP 200、`<title>MausBot</title>`、`via: 1.1 Caddy`），本机 `127.0.0.1:9120` 未监听——**迁移还没做，这条域名目前指向的是过期入口**。迁移做法：Cloudflare 删掉该 A 记录，在隧道 `laptop-main` 的 Public Hostname 加 `bot` → `http://localhost:9120`。本机侧已配好 `webapp.enabled=true`、`webapp.host=127.0.0.1`、`webapp.public_url=https://bot.20050917.xyz`，账密待设置（`hermes -p default dashboard password`）。
 
 ## 3. 不纳管（别人的机器，只登记）
 
