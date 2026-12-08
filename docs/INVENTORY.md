@@ -31,7 +31,7 @@
 
 - 通配 `*.20050917.xyz` → `52.231.71.121`（az）：没单独建过记录的域名都会落到 az。
 - 隧道 `laptop-main` 的 ingress 在云端（`config_src=cloudflare`），**以 API/面板为准**，不在本仓库；这里只记结果。
-- `artex.20050917.xyz` **已按决定断掉，不再当作入口**（2026-11-23）。DNS 记录留着不动：链路是 DNS → hw `frps` → nixos Caddy（`8787`），中间那跳 `frps.service` 已被一次 root 登录手动 `stop`，hw 上 80/443 现无监听。nixos 侧是好的：Caddy `active`，`127.0.0.1:8787` 本地 200。以后要用只需 hw 上 `systemctl start frps`——但 hw 的 frps 同时承载 `*.yulinsec.cn` 那批站，启停不由我们定，到时候再谈。
+- `artex.20050917.xyz` **目前公网可达（2026-12-08 实测 200），与 11-23「断掉」的决定相反**。链路：DNS A → `183.87.144.211`（hw）→ hw `frps`（按 SNI 路由，TLS 直通）→ nixos `frpc-artex`（`hosts/nixos/frp.nix`，`wantedBy=multi-user.target`，一直在跑）→ nixos Caddy `127.0.0.1:8787` → artex 容器。11-23 那次只是手动 `stop` 了 hw 上的 `frps`；hw 侧 `frps` 后来被重新拉起（同机还承载 `*.yulinsec.cn`，启停不由我们定），nixos 的 `frpc-artex` 随即把入口自动带回来。实测控制台 HTML 公开可读（`<title>ARTEX — 自主渗透测试控制台</title>`），`/api/tasks` 未鉴权返回 401。**要真正断掉必须在我们这侧停用 `frpc-artex`（`hosts/nixos/frp.nix` 去掉 `wantedBy`，或 nixos 上 `systemctl disable --now frpc-artex`）；只指望 hw 的 `frps` 保持停止不可靠。** 备援入口的原始设计见 `docs/SERVER_INGRESS.md` §11。
 - `bot.20050917.xyz` 改作 **Hermes Webapp 入口**（2026-12-04 决定，原 OpenMausBot 用途不再保留）。现状（2026-12-05 实测）：DNS 仍是 A 记录 `183.87.144.211`（hw），hw 上的 Caddy 仍在应答旧 OpenMausBot 页面（HTTP 200、`<title>MausBot</title>`、`via: 1.1 Caddy`），本机 `127.0.0.1:9120` 未监听——**迁移还没做，这条域名目前指向的是过期入口**。迁移做法：Cloudflare 删掉该 A 记录，在隧道 `laptop-main` 的 Public Hostname 加 `bot` → `http://localhost:9120`。本机侧已配好 `webapp.enabled=true`、`webapp.host=127.0.0.1`、`webapp.public_url=https://bot.20050917.xyz`，账密待设置（`hermes -p default dashboard password`）。
 
 ## 3. 不纳管（别人的机器，只登记）
