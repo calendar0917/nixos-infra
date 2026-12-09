@@ -27,12 +27,13 @@
 | `home.20050917.xyz` | 隧道 `laptop-main` | `127.0.0.1:3000`（Homepage，见 `deploy/homepage/`） | 200 | **无**（公开可读，待定） |
 | `az.20050917.xyz` | 隧道 `az`（`4fa56e9c-…`） | `127.0.0.1:8080` VLESS+WS | 404（按路径走，正常） | VLESS uuid |
 | `teamup.20050917.xyz` | A 记录 → `20.89.19.232` | 直连 nginx | 200 | 应用自身 |
-| `bot.20050917.xyz` | A 记录 → `183.87.144.211`（hw，旧 OpenMausBot）；目标隧道 `laptop-main` | 目标 `127.0.0.1:9120`（Hermes Webapp，未上线） | 200：hw 上 Caddy 仍应答旧 MausBot 页面；本机 `9120` 未监听 | 应用自身（迁移后改 Hermes 账密） |
+| `bot.20050917.xyz` | 隧道 `laptop-main` | `127.0.0.1:9120`（Hermes Webapp） | 302 → `/login`（2026-12-09 实测，已迁移完成） | Hermes 账密 |
 
 - 通配 `*.20050917.xyz` → `52.231.71.121`（az）：没单独建过记录的域名都会落到 az。
 - 隧道 `laptop-main` 的 ingress 在云端（`config_src=cloudflare`），**以 API/面板为准**，不在本仓库；这里只记结果。
 - `artex.20050917.xyz` **目前公网可达（2026-12-08 实测 200），与 11-23「断掉」的决定相反**。链路：DNS A → `183.87.144.211`（hw）→ hw `frps`（按 SNI 路由，TLS 直通）→ nixos `frpc-artex`（`hosts/nixos/frp.nix`，`wantedBy=multi-user.target`，一直在跑）→ nixos Caddy `127.0.0.1:8787` → artex 容器。11-23 那次只是手动 `stop` 了 hw 上的 `frps`；hw 侧 `frps` 后来被重新拉起（同机还承载 `*.yulinsec.cn`，启停不由我们定），nixos 的 `frpc-artex` 随即把入口自动带回来。实测控制台 HTML 公开可读（`<title>ARTEX — 自主渗透测试控制台</title>`），`/api/tasks` 未鉴权返回 401。**要真正断掉必须在我们这侧停用 `frpc-artex`（`hosts/nixos/frp.nix` 去掉 `wantedBy`，或 nixos 上 `systemctl disable --now frpc-artex`）；只指望 hw 的 `frps` 保持停止不可靠。** 备援入口的原始设计见 `docs/SERVER_INGRESS.md` §11。
-- `bot.20050917.xyz` 改作 **Hermes Webapp 入口**（2026-12-04 决定，原 OpenMausBot 用途不再保留）。现状（2026-12-05 实测）：DNS 仍是 A 记录 `183.87.144.211`（hw），hw 上的 Caddy 仍在应答旧 OpenMausBot 页面（HTTP 200、`<title>MausBot</title>`、`via: 1.1 Caddy`），本机 `127.0.0.1:9120` 未监听——**迁移还没做，这条域名目前指向的是过期入口**。迁移做法：Cloudflare 删掉该 A 记录，在隧道 `laptop-main` 的 Public Hostname 加 `bot` → `http://localhost:9120`。本机侧已配好 `webapp.enabled=true`、`webapp.host=127.0.0.1`、`webapp.public_url=https://bot.20050917.xyz`，账密待设置（`hermes -p default dashboard password`）。
+- `bot.20050917.xyz` 已按 2026-12-04 的决定**迁移完成**（2026-12-09 实测）：DNS 不再指向 hw，解析到 Cloudflare 代理地址；本机 `127.0.0.1:9120` 监听中；公网 `302 → /login?next=%2F`，Hermes Webapp 登录页已生效，`server: cloudflare`。hw 上那台旧 OpenMausBot 不再是入口。待办只剩确认面板账密强度（`hermes -p default dashboard password`）。
+- `api.20050917.xyz` **隧道 ingress 未清理**：axonhub 栈 2026-12-04 已删除，但 `laptop-main` 里的 Public Hostname 还在，每小时有客户端请求打进来，cloudflared 报 `dial tcp 127.0.0.1:8090: connection refused` → 公网 502。需在 Cloudflare 删掉该 hostname 和对应 DNS，否则 502 与每小时告警会一直存在。
 
 ## 3. 不纳管（别人的机器，只登记）
 
