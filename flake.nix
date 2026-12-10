@@ -73,13 +73,18 @@
     let
       lib = nixpkgs.lib;
 
+      # One definition for both the flake output the CI caches and the package
+      # main installs, so a local install always resolves to the same store
+      # path the binary cache holds.
+      strataPackage = strata.packages.x86_64-linux.default;
+
       mkHost =
         host: extraModules:
         lib.nixosSystem {
           system = "x86_64-linux";
-          # main's extra module uses the flake-level voice-input package; the
-          # mini host simply ignores the argument.
-          specialArgs = { inherit fcitx5-vinput; };
+          # main's extra module uses the flake-level voice-input and Strata
+          # packages; the mini host simply ignores the arguments.
+          specialArgs = { inherit fcitx5-vinput strataPackage; };
           modules = [
             host
             sops-nix.nixosModules.sops
@@ -99,6 +104,7 @@
             {
               pkgs,
               fcitx5-vinput,
+              strataPackage,
               ...
             }:
             let
@@ -114,7 +120,10 @@
               # nothing on PATH. This also puts the package's D-Bus activation
               # file and user unit under /run/current-system/sw/share, which the
               # session bus and the user systemd instance already scan.
-              environment.systemPackages = [ vinput ];
+              #
+              # Strata is the same store path the binary cache publishes; its
+              # desktop entry, icon and D-Bus templates come from the package.
+              environment.systemPackages = [ vinput strataPackage ];
 
               # The add-on only speaks D-Bus; recording + ASR runs in this
               # separate user daemon. Declared here instead of relying on the
@@ -156,10 +165,8 @@
       };
 
       # Standalone software that the personal binary cache builds and
-      # publishes. CI builds exactly this attribute, so keep it the single
-      # definition: any host that installs Strata must reuse it rather than
-      # re-deriving the package with a different build input set.
-      packages.x86_64-linux.strata =
-        strata.packages.x86_64-linux.default;
+      # publishes. CI builds exactly this attribute, and main installs the same
+      # `strataPackage`, so cache and host can never drift apart.
+      packages.x86_64-linux.strata = strataPackage;
     };
 }

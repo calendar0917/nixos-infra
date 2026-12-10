@@ -86,6 +86,10 @@ binds {
 
     Mod+T hotkey-overlay-title="Terminal: kitty" { spawn "kitty"; }
     Mod+E hotkey-overlay-title="File manager: Yazi" { spawn "kitty" "-e" "yazi"; }
+    // Strata (GUI file manager, 10xer mode for Yazi-style keys). Mod+Shift+E
+    // is niri's quit and Mod+E stays Yazi, so this rides next to Mod+E.
+    // Installed by flake.nix's main-only module.
+    Mod+Alt+E hotkey-overlay-title="File manager: Strata" { spawn "strata"; }
     Mod+D hotkey-overlay-title="Application launcher: Fuzzel" { spawn "fuzzel"; }
     Alt+Space hotkey-overlay-title="Application launcher: Fuzzel" { spawn "fuzzel"; }
     Mod+M hotkey-overlay-title="System monitor: btop" { spawn "kitty" "btop"; }
