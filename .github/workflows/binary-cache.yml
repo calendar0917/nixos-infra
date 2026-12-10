@@ -1,0 +1,108 @@
+name: Build Nix Binary Cache
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - flake.nix
+      - flake.lock
+      - .github/workflows/binary-cache.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nix-binary-cache-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CACHE_NAME: calendar0917
+
+jobs:
+  build:
+    if: github.repository == 'calendar0917/nixos-infra' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check credentials
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [ -z "$CACHIX_AUTH_TOKEN" ]; then
+            echo "::error::Missing CACHIX_AUTH_TOKEN"
+            exit 1
+          fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+
+      # Pull-only substituter. Daemon-mode pushing stays off and no token is
+      # exposed here: the only store path this workflow uploads is the one
+      # pushed explicitly after the build.
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: ${{ env.CACHE_NAME }}
+          skipPush: true
+          useDaemon: false
+
+      - name: Build Strata
+        run: |
+          nix build .#strata \
+            --no-update-lock-file \
+            --out-link result-strata
+
+      - name: Show build information
+        run: |
+          nix path-info -Sh ./result-strata
+          readlink -f ./result-strata
+
+      - name: Publish Strata closure
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          cachix push "$CACHE_NAME" ./result-strata
+
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          name: ${{ env.CACHE_NAME }}
+          skipPush: true
+          useDaemon: false
+
+      - name: Verify cache metadata
+        run: |
+          out=$(nix eval --raw \
+            .#packages.x86_64-linux.strata.outPath)
+          hash=$(basename "$out" | cut -d- -f1)
+          curl --fail --silent --show-error \
+            --retry 5 \
+            "https://${CACHE_NAME}.cachix.org/${hash}.narinfo"
+
+      # Fresh runner plus --max-jobs 0: a cache miss fails here instead of
+      # silently rebuilding Strata from source.
+      - name: Verify binary-only installation
+        run: |
+          nix build .#strata \
+            --no-update-lock-file \
+            --max-jobs 0 \
+            --option builders "" \
+            --out-link result-strata
+
+          test -x result-strata/bin/strata
+          nix path-info -Sh ./result-strata
