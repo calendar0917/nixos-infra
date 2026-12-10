@@ -38,6 +38,17 @@
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       ];
+      # Personal binary cache: GitHub Actions builds the Strata closure and
+      # pushes it there, so reinstalls and other x86_64-linux machines
+      # substitute instead of compiling Rust. Cachix hosts the signing key;
+      # signature verification stays enabled. See README "Personal Binary
+      # Cache".
+      extra-substituters = [
+        "https://calendar0917.cachix.org"
+      ];
+      extra-trusted-public-keys = [
+        "calendar0917.cachix.org-1:F6mOMl8YPIlQlyKQYUz3MLA22SHf8PTqhIelCdG+kC8="
+      ];
     };
 
     # nix-daemon performs store substitutions itself, so a proxy exported only

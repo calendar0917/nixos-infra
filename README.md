@@ -142,6 +142,42 @@ feature 裁剪。除非需要 release 里还没有的模块，否则不要重新
 监听者是 Mihomo；代理未运行时远程 fetch/build 会失败。修改该段后需要一次
 `nixos-rebuild switch` 才写入 daemon 运行环境。
 
+## Personal Binary Cache
+
+GitHub Actions 编译耗时的源码包，产物推到 Cachix，两台主机和重装的同架构机器直接
+substitute。第一阶段只缓存 Strata 文件管理器。
+
+| 项 | 值 |
+| --- | --- |
+| 缓存 | <https://calendar0917.cachix.org> |
+| 公钥（已写入 `modules/base.nix`） | `calendar0917.cachix.org-1:F6mOMl8YPIlQlyKQYUz3MLA22SHf8PTqhIelCdG+kC8=` |
+| 工作流 | `.github/workflows/binary-cache.yml`（build + 全新 runner 的 verify） |
+| flake 输出 | `packages.x86_64-linux.strata` |
+
+- **Secret**：GitHub 仓库 Settings → Secrets and variables → Actions 建
+  `CACHIX_AUTH_TOKEN`，值取自 Cachix 账号的 auth token。Token 只出现在
+  `Publish Strata closure` 一步，不进 Nix 配置、不进 Git；Cachix 托管签名私钥，
+  客户端只持有公钥，签名验证保持开启。
+- **触发**：`flake.nix`/`flake.lock`/工作流本身改动 push 到 `main` 会自动跑，也可
+  `gh workflow run binary-cache.yml --ref main` 或网页 Run workflow。
+- **安装 Strata**：`nix run .#strata`（未接入系统配置，不替换默认文件管理器），
+  装进用户 profile 用 `nix profile install .#strata`。要进系统配置必须先让引用
+  走 `packages.x86_64-linux.strata`，不要另起一份 derivation。
+- **更新 Strata**：改 `flake.nix` 里的 input 或用 `nix flake update strata`
+  （strata 有意不 follows 本仓库 nixpkgs，保留上游自己的锁定版本），然后
+  `nix eval --raw .#packages.x86_64-linux.strata.outPath` 确认路径变化，提交
+  `flake.nix` + `flake.lock`，push 后由 CI 重建并上传。
+- **验证命中**：`nix build .#strata --max-jobs 0`（不能本地编译就会直接失败）；
+  看下载来源用 `nix build .#strata -L --max-jobs 0`。CI 的 verify job 已是同样的
+  黑盒检查，它成功才代表远程缓存端到端可用。
+- **加其他软件**：在 `packages.x86_64-linux` 暴露输出，再在工作流里加显式的
+  build + `cachix push <path>` + verify 目标。不要打开 Cachix 全 store 自动推送，
+  也不要把完整系统闭包、私有或受限分发软件放进这个公开缓存。
+- **缓存丢失/失效**：Cachix 上没有对应路径时 Nix 正常回源码构建，只是慢；本地
+  构建出的路径只有输入完全一致才和缓存里的一致。所以同一个版本在不同 nixpkgs、
+  不同 feature 或环境变量下会是不同 store path，缓存命中按路径判定，不按版本号。
+  没有引用会被 GC 回收；需要长期可用的派生只有 CI 重新推送才能恢复。
+
 ## 分支、部署与边界
 
 默认直接在最新 Git `main` 上完成经过验证的改动；只有用户明确要求时才建立功能
