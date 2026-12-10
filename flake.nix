@@ -46,6 +46,15 @@
       url = "github:fcitx5-vinput/fcitx5-vinput";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Strata file manager. Upstream keeps its own nixpkgs lock on purpose:
+    # the Rust build is expensive, so CI caches the derivation built from the
+    # exact upstream inputs instead of rebuilding it against our pin. Locked to
+    # the revision that was built locally on 2026-12-10 (lgse/strata main,
+    # 5f170ff). Update with `nix flake update strata`.
+    strata = {
+      url = "github:lgse/strata";
+    };
   };
 
   outputs =
@@ -58,6 +67,7 @@
       flakida,
       pwndbg,
       fcitx5-vinput,
+      strata,
       ...
     }:
     let
@@ -144,5 +154,12 @@
 
         nixos = mkHost ./hosts/nixos [ ];
       };
+
+      # Standalone software that the personal binary cache builds and
+      # publishes. CI builds exactly this attribute, so keep it the single
+      # definition: any host that installs Strata must reuse it rather than
+      # re-deriving the package with a different build input set.
+      packages.x86_64-linux.strata =
+        strata.packages.x86_64-linux.default;
     };
 }

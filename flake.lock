@@ -198,6 +198,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_5": {
+      "locked": {
+        "lastModified": 1795761588,
+        "narHash": "sha256-lyvlcjA/bJySrgwKiEoIYFNkDJM6aOck6/9gGRm9He4=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "pwndbg": {
       "inputs": {
         "nixpkgs": "nixpkgs_4",
@@ -280,7 +296,8 @@
         "lazyvim-nix": "lazyvim-nix",
         "nixpkgs": "nixpkgs_3",
         "pwndbg": "pwndbg",
-        "sops-nix": "sops-nix"
+        "sops-nix": "sops-nix",
+        "strata": "strata"
       }
     },
     "sherpa-onnx": {
@@ -321,6 +338,24 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
+        "type": "github"
+      }
+    },
+    "strata": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_5"
+      },
+      "locked": {
+        "lastModified": 1796849260,
+        "narHash": "sha256-6dlz9CctWbJYRcrct5sNeQdrAcDO9nU9wekImvhgd9U=",
+        "owner": "lgse",
+        "repo": "strata",
+        "rev": "5f170ffeff107c40995b1b949937c54489278d2b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lgse",
+        "repo": "strata",
         "type": "github"
       }
     },
