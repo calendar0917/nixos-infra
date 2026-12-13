@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ! -t 0 ]]; then
-  echo "Error: Pi Web launcher requires an interactive terminal." >&2
+noninteractive=0
+case "${1:-}" in
+  -y|--yes) noninteractive=1 ;;
+esac
+if [[ "${PI_WEB_YES:-0}" == "1" ]]; then noninteractive=1; fi
+
+if (( ! noninteractive )) && [[ ! -t 0 ]]; then
+  echo "Error: Pi Web launcher requires an interactive terminal (use --yes or PI_WEB_YES=1 for non-interactive)." >&2
   exit 1
 fi
 
@@ -57,6 +63,10 @@ echo "================================"
 if [[ -f "$password_file" ]]; then
   chmod 600 "$password_file"
 
+  if (( noninteractive )); then
+    echo "非交互启动：使用现有密码 $password_file"
+  else
+
   echo "1) 使用现有密码启动（默认）"
   echo "2) 重设密码并启动"
   echo "3) 退出"
@@ -78,6 +88,8 @@ if [[ -f "$password_file" ]]; then
       exit 1
       ;;
   esac
+
+  fi
 else
   echo "首次运行，请设置登录密码。"
   set_password
