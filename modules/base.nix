@@ -121,6 +121,13 @@
     };
   };
 
+  # ---------- 维护性上限 ----------
+  # Chrome/playwright 在 hermes 前台 scope 里崩溃时会连续 dump core：2026-12-13
+  # 一天就产生 1600+ 个 SIGABRT core，/var/lib/systemd/coredump 涨到 4.1G。
+  # /etc/systemd/coredump.conf 默认没有 MaxUse，等于永不清理；这里给个上限，
+  # 让 systemd-coredump 自己轮转（最新 500M 保留，够事后 debug）。
+  systemd.coredump.settings.Coredump.MaxUse = "500M";
+
   # ---------- User-facing base packages ----------
   programs.fish.enable = true;
 
