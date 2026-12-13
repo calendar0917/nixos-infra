@@ -48,6 +48,14 @@ in
       useNautilus = true;
     };
 
+    # Nautilus 51's portal file chooser assumes a GNOME Shell session. On niri
+    # it dies in gxdp_wayland_set_x11_parent while attaching the dialog to the
+    # parent window (SIGSEGV, then "Delegated FileChooser call failed: Remote
+    # peer disconnected"), so applications such as QQ get no dialog at all.
+    # The GTK backend's chooser has no such dependency; keep nautilus as the
+    # file manager and only route FileChooser away from it.
+    xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = "gtk";
+
     # DMS is a shell for niri, not a system-wide graphical service. Binding
     # its unit to niri.service keeps it out of Sway and Plasma sessions.
     #
