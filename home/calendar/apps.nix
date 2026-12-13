@@ -122,5 +122,10 @@ in
         run mkdir -p "$recordings"
       fi
     '';
+    
+    # for WeQ
+    home.sessionVariables = {
+  WEQ_QQ_EXE = "${qqWithFcitx}/opt/QQ/qq";
+};
   };
 }
