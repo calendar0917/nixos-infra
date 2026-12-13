@@ -96,8 +96,8 @@ SDDM 的 greeter 刻意运行在 X11 后端
 1. `Mod+E` 打开 Kitty 中的 Yazi；Nautilus 仍安装并继续处理
    `inode/directory`，GUI 程序打开文件夹的行为不变。
 2. Fish 中运行 `y`，退出后当前目录变成 Yazi 最后选中的目录。
-3. main 的 niri 使用 Waybar + SwayNC；小主机的 niri 使用 DMS；Sway 使用
-   Waybar + Mako。三套 shell 不应在同一个会话里混跑。
+3. main 的 niri 使用 Waybar + SwayNC；小主机只有 XFCE 的 X11 会话；main 的
+   Sway 使用 Waybar + Mako。三套 shell 不应在同一个会话里混跑。
 4. Fcitx5 能在 niri 和 Sway 中输入中文。
 5. Clash Verge GUI 能启动、能导入订阅；TUN 接口和防火墙规则见第 4 节。
 6. Restic 在填入真实 USB UUID 前保持关闭；启用前按第 6 节做完整演练。
@@ -195,12 +195,12 @@ sudo nix-collect-garbage
 | 会话 | 应运行 | 不应运行 |
 | --- | --- | --- |
 | main 的 niri | Waybar、SwayNC、nm-applet、Fcitx5（kanshi） | DMS、Mako、`sway-*.service` |
-| 小主机的 niri | DMS、Fcitx5 | Mako、Waybar |
+| 小主机的 XFCE（X11） | xfce4-session、xfwm4、Fcitx5（XIM/GTK） | niri、Sway、DMS、Waybar、Mako |
 | main 的 Sway | `sway-waybar`、`sway-mako`、`sway-bg`、`sway-exit-watch`、Fcitx5、kanshi | DMS、niri 的 `waybar.service` |
-| 小主机的 Sway | Waybar（裸 exec）、Mako、Fcitx5 | DMS |
 
-小主机的 DMS 单元由 `programs.dms-shell.systemd.target = "niri.service"` 绑定，
-并且额外设置了 `partOf = [ "niri.service" ]`。main 的 Waybar/SwayNC 由
+小主机自 2026-11-23 起只有 X11：`my.desktop.xfce.enable = true`，niri/sway/plasma
+全部关闭，`programs.xwayland` 与 `fcitx5.waylandFrontend` 因此求值为 false。
+main 的 Waybar/SwayNC 由
 `home/calendar/desktop/shell.nix` 的 niri user units 启动；Sway 一侧由
 `home/calendar/desktop/sway.nix` 的 `sway-*.service` 启动，两者名字不同，不会互相
 覆盖。

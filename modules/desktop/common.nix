@@ -6,6 +6,15 @@
 }:
 
 let
+  # Whether this host runs any Wayland session. The Wayland-only switches
+  # below must follow the enabled sessions rather than be always on: an X11
+  # host needs no Xwayland server and no Fcitx5 Wayland frontend, and leaving
+  # them on would start an input method frontend that can never attach.
+  anyWayland =
+    (config.my.desktop.niri.enable or false)
+    || (config.my.desktop.sway.enable or false)
+    || (config.my.desktop.plasma.enable or false);
+
   # Fcitx5 candidate-window themes. Catppuccin carries the same Mocha palette
   # the Waybar/niri/kitty configs already use, so the candidate window matches
   # the desktop instead of standing out. The theme packages only install files
@@ -71,14 +80,22 @@ in
     wayland.enable = false;
   };
 
-  # Plasma and niri both set a normal-priority default session when enabled.
-  # Pick one deterministic default while still exposing every enabled session
-  # in SDDM. niri wins when present; Sway is the fallback; Plasma is last.
+  # Plasma, niri and XFCE all set a normal-priority default session when
+  # enabled. Pick one deterministic default while still exposing every enabled
+  # session in SDDM. niri wins when present; Sway is the fallback; Plasma is
+  # next; XFCE is the last, and is what a host without a Wayland session lands
+  # on.
   services.displayManager.defaultSession = lib.mkForce (
-    if config.my.desktop.niri.enable then "niri"
-    else if config.my.desktop.sway.enable then "sway"
-    else if config.my.desktop.plasma.enable then "plasma"
-    else null
+    if (config.my.desktop.niri.enable or false) then
+      "niri"
+    else if (config.my.desktop.sway.enable or false) then
+      "sway"
+    else if (config.my.desktop.plasma.enable or false) then
+      "plasma"
+    else if (config.my.desktop.xfce.enable or false) then
+      "xfce"
+    else
+      null
   );
 
   # ---------- Audio ----------
@@ -97,7 +114,10 @@ in
     enable = true;
     type = "fcitx5";
     fcitx5 = {
-      waylandFrontend = true;
+      # The Wayland frontend is only meaningful inside a Wayland session; on an
+      # X11 host it would start a frontend that never gets a wl_display. X11
+      # input works through the ordinary XIM/GTK/Qt frontends below.
+      waylandFrontend = anyWayland;
       addons = with pkgs; [
         qt6Packages.fcitx5-chinese-addons
 
@@ -168,7 +188,9 @@ in
   };
 
   programs.dconf.enable = true;
-  programs.xwayland.enable = true;
+  # Xwayland only exists for Wayland sessions. An X11 session is already an X
+  # server, so this switch follows the enabled session types.
+  programs.xwayland.enable = anyWayland;
   services.gnome.gnome-keyring.enable = true;
   services.graphical-desktop.enable = true;
   services.xserver.desktopManager.runXdgAutostartIfNone = true;

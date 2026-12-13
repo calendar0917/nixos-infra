@@ -44,10 +44,11 @@ EVAL_APPLY = r"""
 c:
 let
   h = c.config.home-manager.users.calendar;
+  file = name: if h.xdg.configFile ? ${name} then baseNameOf (toString h.xdg.configFile.${name}.source) else null;
 in {
-  swayConfig = baseNameOf (toString h.xdg.configFile."sway/config".source);
-  fuzzelConfig = baseNameOf (toString h.xdg.configFile."fuzzel/fuzzel.ini".source);
-  waybarStyle = baseNameOf (toString h.xdg.configFile."waybar/style.css".source);
+  swayConfig = file "sway/config";
+  fuzzelConfig = file "fuzzel/fuzzel.ini";
+  waybarStyle = file "waybar/style.css";
   kanshiEnabled = h.services.kanshi.enable;
   kanshiManagedConfig = h.xdg.configFile ? "kanshi/config";
   kanshiTarget = h.services.kanshi.systemdTarget;
@@ -60,6 +61,17 @@ in {
   swayUnits =
     builtins.filter (n: builtins.match "sway-.*" n != null)
       (builtins.attrNames h.systemd.user.services);
+  # Session type per host: the mini host runs X11 only, so the Wayland-only
+  # switches must evaluate to false there.
+  defaultSession = c.config.services.displayManager.defaultSession;
+  waylandSessions = builtins.filter (n: c.config.my.desktop.${n}.enable or false) [
+    "niri"
+    "sway"
+    "plasma"
+  ];
+  xfceEnabled = c.config.my.desktop.xfce.enable or false;
+  xwaylandEnabled = c.config.programs.xwayland.enable;
+  fcitxWaylandFrontend = c.config.i18n.inputMethod.fcitx5.waylandFrontend;
 }
 """
 
@@ -116,16 +128,31 @@ def test_host_split(evaluated: dict) -> None:
     mini = evaluated[MINI]
 
     assert main["swayConfig"] == "config-main", main
-    assert mini["swayConfig"] == "config", mini
-
     assert main["fuzzelConfig"] == "fuzzel-main.ini", main
-    assert mini["fuzzelConfig"] == "fuzzel.ini", mini
-
     assert main["waybarStyle"] == "style-sway-main.css", main
-    assert mini["waybarStyle"] == "style.css", mini
+
+    # The mini host runs X11 only, so the whole Sway/niri Home Manager surface
+    # is not installed there: no sway config, no Fuzzel, no Waybar style.
+    assert mini["swayConfig"] is None, mini
+    assert mini["fuzzelConfig"] is None, mini
+    assert mini["waybarStyle"] is None, mini
 
     assert main["swayUnits"] == ["sway-bg", "sway-exit-watch", "sway-mako", "sway-waybar"], main
     assert mini["swayUnits"] == [], mini
+
+    # Session type: main keeps Wayland, the mini host is XFCE on X11 and the
+    # Wayland-only switches follow.
+    assert main["defaultSession"] == "niri", main
+    assert main["waylandSessions"] == ["niri", "sway"], main
+    assert main["xfceEnabled"] is False, main
+    assert main["xwaylandEnabled"] is True, main
+    assert main["fcitxWaylandFrontend"] is True, main
+
+    assert mini["defaultSession"] == "xfce", mini
+    assert mini["waylandSessions"] == [], mini
+    assert mini["xfceEnabled"] is True, mini
+    assert mini["xwaylandEnabled"] is False, mini
+    assert mini["fcitxWaylandFrontend"] is False, mini
 
     # The control center and its terminal tools belong to main's Waybar shell
     # only. The mini host keeps DMS and must not inherit these packages or the
@@ -154,10 +181,11 @@ def test_no_bare_exec_in_main_sway_config() -> None:
     assert "/bin/mako" in unit("sway-mako.service"), "mako exec"
     assert "background.jpg" in unit("sway-bg.service"), "wallpaper"
 
-    # The mini host intentionally still uses its original bare exec lines.
+    # The mini host's Sway session is disabled, but its config file stays in
+    # the repository verbatim so re-enabling the switch needs no rewrite.
     mini_config = REPO / "config/sway/config"
-    assert "exec waybar" in read(mini_config), "mini host keeps bare exec waybar"
-    print("PASS: main has no bare exec waybar/mako/swaybg; the mini host is unchanged")
+    assert "exec waybar" in read(mini_config), "mini host config keeps bare exec waybar"
+    print("PASS: main has no bare exec waybar/mako/swaybg; the mini host config is untouched")
 
 
 def test_sway_units_bind_session_target() -> None:

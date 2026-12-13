@@ -5,9 +5,16 @@
 
 ## 1. 作用域
 
+小主机自 2026-11-23 起只跑 XFCE 的 X11 会话（`my.desktop.xfce.enable = true`）。
+niri、Sway、Plasma 三个开关在 `hosts/nixos/default.nix` 全部为 false，下面表格
+里属于小主机的那几行因此是**保留但不再生效**的历史约定：模块仍然导入，Home
+Manager 侧靠 `osConfig.my.desktop.*.enable` 判断后自动不装；`config-dms.kdl`、
+`config/sway/config` 留在仓库里，重新打开对应开关即可用。
+
 | 范围 | main | nixos |
 | --- | --- | --- |
-| niri 会话 | `config/niri/config.kdl` | `config/niri/config-dms.kdl` |
+| 会话 | niri（`config/niri/config.kdl`） | XFCE（X11，无 niri/Sway/Plasma） |
+| niri 会话配置 | `config/niri/config.kdl` | —（`config-dms.kdl` 仅保留） |
 | 面板/通知/壁纸生命周期 | `home/calendar/desktop/shell.nix` + Waybar | DMS 自己的 unit |
 | 电源菜单、锁屏等待、swayidle | `home/calendar/desktop/power.nix`、`lib.nix`、`lock.nix` | 不启用 |
 | Sway 备用会话 | `config/sway/config-main` + `sway-*.service` | `config/sway/config` 原文件 |
