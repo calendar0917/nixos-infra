@@ -1,5 +1,12 @@
 # Rakazo
 
+> **已停用（2026-11-23）**：`bot.20050917.xyz` 已改指 OpenMausBot（见
+> `deploy/openmausbot/README.md`）。Rakazo 用 `docker compose down` 停掉，
+> **没有 `-v`**，`rakazo_pgdata`/`rakazo_appdata`/`rakazo_webassets` 三个数据卷
+> 和 `.env`（含 `ENCRYPTION_KEY`）都还在，随时可以拉起来。
+> 遗留的 computer 沙箱容器 `rakazo-bot-team-<hash>` 已单独 `docker stop`。
+> 下面内容保留作恢复参考。
+
 `bot.20050917.xyz` 的自托管部署记录。运行目录是服务器的
 `/srv/containers/rakazo`，不属于 Git；本目录只记录必要信息。
 
