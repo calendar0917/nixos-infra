@@ -7,7 +7,9 @@
 - 仓库只有一个 `flake.nix`，暴露 `nixosConfigurations.main` 和
   `nixosConfigurations.nixos`。
 - `main` 是 LENOVO 笔记本：niri + Waybar、Hyprlock、蓝牙、wdisplays + kanshi 和
-  main-only 应用。`nixos` 是 KOLOE 小主机：niri + DMS，保留 Sway 备用会话。
+  main-only 应用。`nixos` 是 KOLOE 小主机：只有 XFCE 的 X11 会话，不跑任何
+  Wayland 会话；niri/Sway 模块仍被导入但全部关闭，只为让 Home Manager 侧的
+  `or false` 取值继续求值。
 - Git 分支 `main` 与 flake 主机 `#main` 是两件事；应用命令的 `.#main` 指主机
   属性，不是分支名。
 - 共享文件必须能在两台主机求值；只改 main 桌面作用域不等于要切换或重建小主机。
@@ -35,7 +37,8 @@
 - 以上是维护默认值，不是对未来明确任务的永久禁令；用户已授权时按授权执行，
   不重复索要许可。
 - 不为维护任务增加软件、主题、CI、测试框架或模块框架。GUI 未执行的项目写
-  “待实机验证”，不要写成已通过。
+  “待实机验证”，不要写成已通过；判断程序当前状态用运行态命令，不凭界面观感下结论。
+- 试用/评估性质的软件装用户级（`nix profile install` 或官方 install.sh），不要加进 `flake.nix` 或 `hosts/*/default.nix` 的 `environment.systemPackages`；要进系统配置先问用户。
 - 不读取 secrets 内容；需要密钥时只检查权限和存在性。
 
 ## 验证范围
@@ -77,6 +80,7 @@
 - main 和 nixos 的 Sway 配置、Fuzzel 配置、Waybar 样式按 hostName 分流；改其中
   一份不要顺手改另一份。
 - wlogout 读取的是换行分隔的 JSON 对象流，不是 JSON 数组。
+- 卸载 fcitx5 插件后先确认 `~/.config/fcitx5/conf/classicui.conf` 的 `Theme`/`DarkTheme` 没再指向它的主题；指向已不存在的主题时 fcitx5 退回 default，候选框外观会明显变样。
 - flake 只把 Git 跟踪的文件纳入构建；新增文件必须 `git add` 后才参与求值。
 - 默认编辑器是 `nvim`（`home/calendar/nvim.nix` 的 `defaultEditor`）；main 的
   `~/.config/nvim` 由 `programs.lazyvim` 生成，是只读 store 链接。改编辑器配置
@@ -118,5 +122,6 @@
 - 提交按行为分组；直接在 `main` 提交并 push，遵守分支保护，不强推。
 - 每阶段简短报告完成项、验证结果和下一步；长构建说明等待目标。
 - 本环境 agent 的 shell 带 `NoNewPrivs=1`，`sudo` 会被直接拒绝：switch/boot 等提权步骤即使已授权也执行不了，写完配置并跑完静态检查后，把可直接粘贴的完整命令交给用户执行。
+- 同一个 `NoNewPrivs=1` 还会让图形/沙箱类程序在 agent shell 里 SIGTRAP 或莫名失败；GUI 冒烟测试放到干净的 user systemd service 或用户自己的登录会话里跑，不要在 agent shell 里下“它坏了”的结论。
 - 按影响范围选择检查；只有新错误、真实行为变化或依赖变化才扩大验证。
 - 完成后提供最终 main SHA、实际通过项、未执行项和待实机项目，然后停止。
